@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang=“ja”>
+<head>
+  <meta charset=“utf-8” />
+  <meta name=“viewport” content=“width=device-width,initial-scale=1” />
+  <title>Bevel Fruta – 全国バーテンダー作品集</title>
+  <style>
+    body { font-family: system-ui, -apple-system, “Hiragino Sans”, “Noto Sans JP”, sans-serif; margin: 0; }
+    header { padding: 20px; border-bottom: 1px solid #eee; }
+    h1 { margin: 0 0 8px; font-size: 20px; }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 20px; }
+    .filters { display: grid; gap: 12px; grid-template-columns: 1fr; margin-bottom: 16px; }
+    select, input { font-size: 16px; padding: 8px; width: 100%; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+    .card { border: 1px solid #eee; border-radius: 10px; overflow: hidden; background: #fff; }
+    .thumb { width: 100%; aspect-ratio: 4/3; object-fit: cover; background: #f7f7f7; }
+    .meta { padding: 12px 14px; }
+    .title { font-weight: 700; margin: 0 0 6px; font-size: 16px; }
+    .bar { color: #555; margin: 0 0 6px; font-size: 14px; }
+    .pill { display: inline-block; font-size: 12px; padding: 3px 8px; border: 1px solid #ddd; border-radius: 999px; margin-right: 6px; color: #333; background: #fafafa;}
+    footer { text-align: center; color: #888; padding: 24px; }
+    .empty { color: #666; text-align: center; padding: 24px; }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .toolbar a { font-size: 14px; }
+  </style>
+</head>
+<body>
+<header>
+  <div class=“wrap”>
+    <h1>Bevel Fruta – 全国バーテンダー作品集</h1>
+    <div class=“toolbar”>
+      <div style=“flex:1”></div>
+      <!— 投稿フォームへの招待リンクは非公開。公開サイトには載せない運用が安全です —>
+    </div>
+  </div>
+</header>
+
+<main class=“wrap”>
+  <div class=“filters”>
+    <select id=“pref”>
+      <option value=“”>（すべての都道府県）</option>
+      <!— 47都道府県 —>
+      <option>北海道</option><option>青森県</option><option>岩手県</option><option>宮城県</option><option>秋田県</option><option>山形県</option><option>福島県</option>
+      <option>茨城県</option><option>栃木県</option><option>群馬県</option><option>埼玉県</option><option>千葉県</option><option>東京都</option><option>神奈川県</option>
+      <option>新潟県</option><option>富山県</option><option>石川県</option><option>福井県</option><option>山梨県</option><option>長野県</option>
+      <option>岐阜県</option><option>静岡県</option><option>愛知県</option><option>三重県</option>
+      <option>滋賀県</option><option>京都府</option><option>大阪府</option><option>兵庫県</option><option>奈良県</option><option>和歌山県</option>
+      <option>鳥取県</option><option>島根県</option><option>岡山県</option><option>広島県</option><option>山口県</option>
+      <option>徳島県</option><option>香川県</option><option>愛媛県</option><option>高知県</option>
+      <option>福岡県</option><option>佐賀県</option><option>長崎県</option><option>熊本県</option><option>大分県</option><option>宮崎県</option><option>鹿児島県</option><option>沖縄県</option>
+    </select>
+    <input id=“q” type=“search” placeholder=“作品名・バー名・バーテンダー名で検索” />
+  </div>
+
+  <div id=“list” class=“grid”></div>
+  <div id=“empty” class=“empty” style=“display:none;”>該当する作品がありません。</div>
+</main>
+
+<footer>© Bevel Fruta</footer>
+
+<script>
+const API = https://script.google.com/macros/s/AKfycbzbv_ORFnBo0NWqbySrYVIZERxVFTlqzveWhWeYzgPgZkabCs-d8_JiylAOPe-jQZE7/exec
+
+let DATA = [];
+
+async function load() {
+  const res = await fetch(API, { cache: ‘no-store’ });
+  const json = await res.json();
+  DATA = json.items || [];
+  render();
+}
+
+function normalize(str) { return (str || ‘’).toString().toLowerCase(); }
+
+function render() {
+  const pref = document.getElementById(‘pref’).value;
+  const q = normalize(document.getElementById(‘q’).value);
+
+  const filtered = DATA.filter(item => {
+    const byPref = !pref || item.prefecture === pref;
+    const hay = normalize([item.title, item.barName, item.bartender].join(‘ ‘));
+    const byText = !q || hay.includes(q);
+    return byPref && byText;
+  });
+
+  const list = document.getElementById(‘list’);
+  const empty = document.getElementById(‘empty’);
+  list.innerHTML = ‘’;
+
+  if (filtered.length === 0) {
+    empty.style.display = ‘block’;
+    return;
+  } else {
+    empty.style.display = ‘none’;
+  }
+
+  for (const it of filtered) {
+    const img = (it.photos && it.photos[0]) ? it.photos[0] : ‘’;
+    const ig = it.instagram ? `<span class=“pill”>Instagram: @${it.instagram}</span>` : ‘’;
+    const price = it.price ? `<span class=“pill”>価格: ${it.price}</span>` : ‘’;
+    const loc = it.prefecture ? `<span class=“pill”>${it.prefecture}</span>` : ‘’;
+
+    const card = document.createElement(‘div’);
+    card.className = ‘card’;
+    card.innerHTML = `
+      ${img ? `<img class=“thumb” src=“${img}” alt=“”>` : `<div class=“thumb”></div>`}
+      <div class=“meta”>
+        <div class=“title”>${escapeHtml(it.title || ‘（無題）’)}</div>
+        <p class=“bar”>${escapeHtml(it.barName || ‘’)}　${escapeHtml(it.bartender || ‘’)}</p>
+        <div style=“margin-bottom:8px;”>${loc} ${price} ${ig}</div>
+        ${it.recipe ? `<details><summary>レシピ</summary><div style=“white-space:pre-wrap;margin-top:6px;”>${escapeHtml(it.recipe)}</div></details>` : ‘’}
+      </div>`;
+    list.appendChild(card);
+  }
+}
+
+function escapeHtml(s) {
+  return (s || ‘’).replace(/[&<>”’]/g, c => ({‘&’:’&amp;’,’<‘:’&lt;’,’>’:’&gt;’,’”’:’&quot;’,”’”:’&#39;’}[c]));
+}
+
+document.getElementById(‘pref’).addEventListener(‘change’, render);
+document.getElementById(‘q’).addEventListener(‘input’, render);
+
+load();
+</script>
+</body>
+</html>
